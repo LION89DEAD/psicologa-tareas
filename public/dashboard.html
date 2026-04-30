@@ -1,37 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
+    <title>Panel de Tareas</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="dashboard">
         <div class="sidebar">
-            <h2>Children List</h2>
+            <h2>Lista de Niños</h2>
             <ul id="children-list"></ul>
+            <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
         </div>
         <div class="main-content">
-            <h1>Task Dashboard</h1>
-            <h2>Create Task</h2>
+            <h1>Panel de Tareas</h1>
+            <h2>Crear Tarea</h2>
             <form id="task-form">
-                <input type="text" id="task-input" placeholder="Enter task title" required>
-                <textarea id="task-desc" placeholder="Enter task description"></textarea>
+                <input type="text" id="task-input" placeholder="Título de la tarea" required>
+                <textarea id="task-desc" placeholder="Descripción de la tarea"></textarea>
                 <select id="child-select" required>
-                    <option value="">Select a child</option>
+                    <option value="">Selecciona un niño</option>
                 </select>
-                <button type="submit" class="button">Add Task</button>
+                <button type="submit" class="button">Agregar Tarea</button>
             </form>
-            <h2>Pending Tasks</h2>
+            <h2>Tareas Pendientes</h2>
             <div id="pending-tasks"></div>
-            <h2>Completed Tasks</h2>
+            <h2>Tareas Completadas</h2>
             <div id="completed-tasks"></div>
         </div>
     </div>
     <script>
         let children = [];
         let tasks = { pending: [], completed: [] };
+        let currentChildId = null;
 
         // Load children on page load
         fetch('/api/niños')
@@ -49,10 +51,14 @@
                     const li = document.createElement('li');
                     li.textContent = child.nombre;
                     li.style.cursor = 'pointer';
-                    li.onclick = () => loadTasksForChild(child.id);
+                    li.onclick = () => {
+                        currentChildId = child.id;
+                        loadTasksForChild(child.id);
+                    };
                     childrenList.appendChild(li);
                 });
-            });
+            })
+            .catch(err => console.error('Error cargando niños:', err));
 
         function loadTasksForChild(childId) {
             fetch(`/api/tareas/${childId}`)
@@ -61,7 +67,8 @@
                     tasks.pending = data.data.filter(t => !t.completada);
                     tasks.completed = data.data.filter(t => t.completada);
                     renderTasks();
-                });
+                })
+                .catch(err => console.error('Error cargando tareas:', err));
         }
 
         document.getElementById('task-form').addEventListener('submit', function (e) {
@@ -69,6 +76,11 @@
             const childId = document.getElementById('child-select').value;
             const title = document.getElementById('task-input').value;
             const description = document.getElementById('task-desc').value;
+            
+            if (!childId) {
+                alert('Por favor selecciona un niño');
+                return;
+            }
             
             fetch('/api/tareas', {
                 method: 'POST',
@@ -84,6 +96,9 @@
                 } else {
                     alert('Error: ' + data.error);
                 }
+            })
+            .catch(err => {
+                alert('Error al crear la tarea: ' + err.message);
             });
         });
 
@@ -91,22 +106,33 @@
             const pendingTasksElement = document.getElementById('pending-tasks');
             const completedTasksElement = document.getElementById('completed-tasks');
             
-            pendingTasksElement.innerHTML = tasks.pending.map(task => `
-                <div class='task-card'>
-                    <strong>${task.titulo}</strong>
-                    <p>${task.descripcion}</p>
-                    <button class="button" onclick="markComplete(${task.id})">Complete</button>
-                    <button class="button" onclick="deleteTask(${task.id})">Delete</button>
-                </div>
-            `).join('');
+            if (tasks.pending.length === 0) {
+                pendingTasksElement.innerHTML = '<p class="no-tasks">No hay tareas pendientes</p>';
+            } else {
+                pendingTasksElement.innerHTML = tasks.pending.map(task => `
+                    <div class='task-card'>
+                        <strong>${task.titulo}</strong>
+                        <p>${task.descripcion}</p>
+                        <p><small>Creada: ${new Date(task.fecha_creacion).toLocaleDateString('es-ES')}</small></p>
+                        <div class="task-actions">
+                            <button class="button" onclick="markComplete(${task.id})">Completar</button>
+                            <button class="button delete-btn" onclick="deleteTask(${task.id})">Eliminar</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
             
-            completedTasksElement.innerHTML = tasks.completed.map(task => `
-                <div class='task-card'>
-                    <strong>${task.titulo}</strong>
-                    <p>${task.descripcion}</p>
-                    <p><small>Completed: ${new Date(task.fecha_completada).toLocaleDateString()}</small></p>
-                </div>
-            `).join('');
+            if (tasks.completed.length === 0) {
+                completedTasksElement.innerHTML = '<p class="no-tasks">No hay tareas completadas</p>';
+            } else {
+                completedTasksElement.innerHTML = tasks.completed.map(task => `
+                    <div class='task-card completed'>
+                        <strong>${task.titulo}</strong>
+                        <p>${task.descripcion}</p>
+                        <p><small>Completada: ${new Date(task.fecha_completada).toLocaleDateString('es-ES')}</small></p>
+                    </div>
+                `).join('');
+            }
         }
 
         window.markComplete = function (taskId) {
@@ -117,19 +143,38 @@
                         const childId = document.getElementById('child-select').value;
                         loadTasksForChild(childId);
                     }
-                });
+                })
+                .catch(err => console.error('Error:', err));
         };
 
         window.deleteTask = function (taskId) {
-            fetch(`/api/tareas/${taskId}`, {method: 'DELETE'})
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        const childId = document.getElementById('child-select').value;
-                        loadTasksForChild(childId);
-                    }
-                });
+            if (confirm('¿Estás seguro de que deseas eliminar esta tarea?')) {
+                fetch(`/api/tareas/${taskId}`, {method: 'DELETE'})
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            const childId = document.getElementById('child-select').value;
+                            loadTasksForChild(childId);
+                        }
+                    })
+                    .catch(err => console.error('Error:', err));
+            }
         };
+
+        function logout() {
+            if (confirm('¿Deseas cerrar sesión?')) {
+                window.location.href = '/index.html';
+            }
+        }
+
+        // Load tasks for first child on page load
+        window.addEventListener('load', () => {
+            if (children.length > 0) {
+                currentChildId = children[0].id;
+                document.getElementById('child-select').value = children[0].id;
+                loadTasksForChild(children[0].id);
+            }
+        });
     </script>
 </body>
 </html>

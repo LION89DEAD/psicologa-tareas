@@ -1,155 +1,288 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f5f5f5;
+  color: #333;
+}
+
+/* ====== LOGIN PAGE STYLES ====== */
 .login-page {
-  background: linear-gradient(to right, #4CAF50, #81C784);
+  background: linear-gradient(135deg, #4CAF50 0%, #81C784 100%);
   height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: 20px;
 }
 
 .login-page form {
   background: white;
-  padding: 40px;
-  border-radius: 10px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  padding: 50px;
+  border-radius: 15px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
   width: 100%;
   max-width: 400px;
+  animation: slideIn 0.5s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .login-page form h2 {
   text-align: center;
   color: #2E7D32;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
+  font-size: 28px;
+  font-weight: 600;
 }
 
-.login-page form div {
-  margin-bottom: 15px;
+.form-group {
+  margin-bottom: 20px;
 }
 
 .login-page form label {
   display: block;
-  margin-bottom: 5px;
-  color: #333;
-  font-weight: bold;
+  margin-bottom: 8px;
+  color: #2E7D32;
+  font-weight: 600;
+  font-size: 14px;
 }
 
 .login-page form input {
   width: 100%;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  box-sizing: border-box;
+  padding: 12px 15px;
+  border: 2px solid #ddd;
+  border-radius: 8px;
   font-size: 14px;
+  transition: all 0.3s;
+  font-family: inherit;
+}
+
+.login-page form input:focus {
+  outline: none;
+  border-color: #4CAF50;
+  box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
 }
 
 .login-page form button {
   width: 100%;
-  padding: 10px;
+  padding: 12px;
   background-color: #4CAF50;
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 8px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 600;
   font-size: 16px;
-  transition: background-color 0.3s;
+  transition: all 0.3s;
+  margin-top: 10px;
 }
 
 .login-page form button:hover {
   background-color: #388E3C;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(56, 142, 60, 0.3);
 }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
+.login-page form button:active {
+  transform: translateY(0);
 }
 
+.error-message {
+  color: #d32f2f;
+  text-align: center;
+  margin-top: 15px;
+  padding: 10px;
+  background-color: #ffebee;
+  border-radius: 5px;
+  display: none;
+}
+
+.error-message:not(:empty) {
+  display: block;
+}
+
+/* ====== DASHBOARD STYLES ====== */
 .dashboard {
   display: flex;
-  height: 100vh;
+  min-height: 100vh;
+  background-color: #f5f5f5;
 }
 
 .sidebar {
-  width: 250px;
-  background: #2E7D32;
+  width: 280px;
+  background: linear-gradient(135deg, #2E7D32 0%, #1b5e20 100%);
   color: white;
-  padding: 20px;
+  padding: 30px 20px;
   overflow-y: auto;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
 }
 
 .sidebar h2 {
-  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 20px;
+  font-weight: 600;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+  padding-bottom: 10px;
 }
 
 .sidebar ul {
   list-style: none;
-  padding: 0;
+  margin-bottom: 30px;
 }
 
 .sidebar li {
-  padding: 10px;
-  margin: 5px 0;
-  background: #1b5e20;
+  padding: 12px 15px;
+  margin: 8px 0;
+  background: rgba(255, 255, 255, 0.1);
+  border-left: 4px solid transparent;
   border-radius: 5px;
   cursor: pointer;
-  transition: background 0.3s;
+  transition: all 0.3s;
+  font-size: 14px;
 }
 
 .sidebar li:hover {
-  background: #0d3517;
+  background: rgba(255, 255, 255, 0.2);
+  border-left-color: #81C784;
+  transform: translateX(5px);
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #d32f2f;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s;
+  margin-top: auto;
+}
+
+.logout-btn:hover {
+  background-color: #b71c1c;
+  transform: translateY(-2px);
 }
 
 .main-content {
   flex-grow: 1;
-  padding: 20px;
+  padding: 40px;
   overflow-y: auto;
 }
 
 .main-content h1 {
   color: #2E7D32;
+  margin-bottom: 10px;
+  font-size: 32px;
+}
+
+.main-content h2 {
+  color: #2E7D32;
+  margin-top: 30px;
+  margin-bottom: 15px;
+  font-size: 20px;
+  border-bottom: 3px solid #4CAF50;
+  padding-bottom: 8px;
 }
 
 #task-form {
-  background: #f9f9f9;
-  padding: 15px;
-  border-radius: 8px;
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
   margin: 20px 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
 #task-form input,
 #task-form textarea,
 #task-form select {
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  font-family: Arial, sans-serif;
+  padding: 12px 15px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-family: inherit;
   font-size: 14px;
+  transition: all 0.3s;
+}
+
+#task-form input:focus,
+#task-form textarea:focus,
+#task-form select:focus {
+  outline: none;
+  border-color: #4CAF50;
+  box-shadow: 0 0 5px rgba(76, 175, 80, 0.2);
 }
 
 #task-form textarea {
   resize: vertical;
-  min-height: 80px;
+  min-height: 100px;
+  font-family: inherit;
 }
 
 .task-card {
   background: white;
-  border: 1px solid #ccc;
+  border-left: 5px solid #4CAF50;
   border-radius: 8px;
-  padding: 15px;
-  margin: 10px 0;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  padding: 20px;
+  margin: 15px 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s;
+}
+
+.task-card:hover {
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.task-card.completed {
+  border-left-color: #81C784;
+  background-color: #f1f8f5;
+  opacity: 0.85;
 }
 
 .task-card strong {
   color: #2E7D32;
   font-size: 16px;
+  display: block;
+  margin-bottom: 8px;
 }
 
 .task-card p {
   margin: 8px 0;
   color: #555;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.task-card small {
+  color: #999;
+  font-size: 12px;
+}
+
+.task-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .button {
@@ -159,29 +292,116 @@ body {
   border: none;
   border-radius: 5px;
   cursor: pointer;
-  transition: background-color 0.3s;
-  font-size: 14px;
-  margin-right: 5px;
-  display: inline-block;
+  transition: all 0.3s;
+  font-size: 13px;
+  font-weight: 600;
+  flex: 1;
 }
 
 .button:hover {
   background-color: #388E3C;
+  transform: translateY(-2px);
 }
 
-@media (max-width: 600px) {
+.button:active {
+  transform: translateY(0);
+}
+
+.delete-btn {
+  background-color: #d32f2f;
+}
+
+.delete-btn:hover {
+  background-color: #b71c1c;
+}
+
+.no-tasks {
+  text-align: center;
+  color: #999;
+  padding: 30px 20px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  font-size: 14px;
+  margin: 15px 0;
+}
+
+/* ====== RESPONSIVE DESIGN ====== */
+@media (max-width: 768px) {
   .dashboard {
     flex-direction: column;
   }
+  
   .sidebar {
     width: 100%;
-    padding: 10px;
-    max-height: 200px;
+    max-height: none;
+    padding: 20px;
+    position: relative;
   }
+  
   .main-content {
-    padding: 10px;
+    padding: 20px;
   }
+  
+  .main-content h1 {
+    font-size: 24px;
+  }
+  
   #task-form {
     flex-direction: column;
   }
+  
+  .task-actions {
+    flex-direction: column;
+  }
+  
+  .button {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-page form {
+    padding: 30px 20px;
+  }
+  
+  .login-page form h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+  
+  .main-content {
+    padding: 15px;
+  }
+  
+  .main-content h1 {
+    font-size: 20px;
+  }
+  
+  .main-content h2 {
+    font-size: 16px;
+  }
+  
+  .task-card {
+    padding: 15px;
+    margin: 10px 0;
+  }
+}
+
+/* ====== SCROLLBAR STYLING ====== */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4CAF50;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2E7D32;
 }
