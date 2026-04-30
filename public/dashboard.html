@@ -9,8 +9,12 @@
 <body>
     <div class="dashboard">
         <div class="sidebar">
-            <h2>Lista de Niños</h2>
-            <ul id="children-list"></ul>
+            <h2>Información</h2>
+            <div class="child-info">
+                <p><strong>Niño/a:</strong></p>
+                <p id="current-child-name" class="child-name">No seleccionado</p>
+                <button class="change-child-btn" onclick="changeChild()">Cambiar Niño/a</button>
+            </div>
             <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
         </div>
         <div class="main-content">
@@ -19,9 +23,6 @@
             <form id="task-form">
                 <input type="text" id="task-input" placeholder="Título de la tarea" required>
                 <textarea id="task-desc" placeholder="Descripción de la tarea"></textarea>
-                <select id="child-select" required>
-                    <option value="">Selecciona un niño</option>
-                </select>
                 <button type="submit" class="button">Agregar Tarea</button>
             </form>
             <h2>Tareas Pendientes</h2>
@@ -30,76 +31,71 @@
             <div id="completed-tasks"></div>
         </div>
     </div>
+
     <script>
-        let children = [];
         let tasks = { pending: [], completed: [] };
+        let currentChildName = null;
         let currentChildId = null;
 
-        // Load children on page load
-        fetch('/api/niños')
-            .then(res => res.json())
-            .then(data => {
-                children = data.data;
-                const childSelect = document.getElementById('child-select');
-                const childrenList = document.getElementById('children-list');
-                children.forEach(child => {
-                    const option = document.createElement('option');
-                    option.value = child.id;
-                    option.textContent = child.nombre;
-                    childSelect.appendChild(option);
-                    
-                    const li = document.createElement('li');
-                    li.textContent = child.nombre;
-                    li.style.cursor = 'pointer';
-                    li.onclick = () => {
-                        currentChildId = child.id;
-                        loadTasksForChild(child.id);
-                    };
-                    childrenList.appendChild(li);
-                });
-            })
-            .catch(err => console.error('Error cargando niños:', err));
-
-        function loadTasksForChild(childId) {
-            fetch(`/api/tareas/${childId}`)
-                .then(res => res.json())
-                .then(data => {
-                    tasks.pending = data.data.filter(t => !t.completada);
-                    tasks.completed = data.data.filter(t => t.completada);
-                    renderTasks();
-                })
-                .catch(err => console.error('Error cargando tareas:', err));
+        // Función para cambiar el niño
+        function changeChild() {
+            const childName = prompt('¿Cuál es el nombre del niño/a?', currentChildName || '');
+            if (childName && childName.trim()) {
+                currentChildName = childName.trim();
+                document.getElementById('current-child-name').textContent = currentChildName;
+                // Limpiar tareas al cambiar de niño
+                tasks = { pending: [], completed: [] };
+                renderTasks();
+                // Guardar en localStorage
+                localStorage.setItem('currentChild', currentChildName);
+            }
         }
 
+        // Al cargar la página, preguntar por el nombre del niño
+        window.addEventListener('load', () => {
+            const savedChild = localStorage.getItem('currentChild');
+            if (savedChild) {
+                currentChildName = savedChild;
+                document.getElementById('current-child-name').textContent = currentChildName;
+            } else {
+                changeChild();
+            }
+        });
+
+        // Manejar envío del formulario
         document.getElementById('task-form').addEventListener('submit', function (e) {
             e.preventDefault();
-            const childId = document.getElementById('child-select').value;
+            
+            if (!currentChildName) {
+                alert('Por favor selecciona un niño/a primero');
+                return;
+            }
+
             const title = document.getElementById('task-input').value;
             const description = document.getElementById('task-desc').value;
             
-            if (!childId) {
-                alert('Por favor selecciona un niño');
-                return;
-            }
+            // Crear objeto de tarea
+            const newTask = {
+                id: Date.now(), // ID único basado en timestamp
+                titulo: title,
+                descripcion: description,
+                completada: 0,
+                fecha_creacion: new Date().toISOString(),
+                niño: currentChildName
+            };
+
+            // Agregar a tareas pendientes
+            tasks.pending.push(newTask);
             
-            fetch('/api/tareas', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({niño_id: childId, titulo: title, descripcion: description})
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    document.getElementById('task-input').value = '';
-                    document.getElementById('task-desc').value = '';
-                    loadTasksForChild(childId);
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            })
-            .catch(err => {
-                alert('Error al crear la tarea: ' + err.message);
-            });
+            // Limpiar formulario
+            document.getElementById('task-input').value = '';
+            document.getElementById('task-desc').value = '';
+            
+            // Renderizar tareas
+            renderTasks();
+            
+            // Guardar en localStorage
+            saveTasks();
         });
 
         function renderTasks() {
@@ -111,6 +107,7 @@
             } else {
                 pendingTasksElement.innerHTML = tasks.pending.map(task => `
                     <div class='task-card'>
+                        <p class="task-child">👤 <strong>${task.niño}</strong></p>
                         <strong>${task.titulo}</strong>
                         <p>${task.descripcion}</p>
                         <p><small>Creada: ${new Date(task.fecha_creacion).toLocaleDateString('es-ES')}</small></p>
@@ -127,6 +124,7 @@
             } else {
                 completedTasksElement.innerHTML = tasks.completed.map(task => `
                     <div class='task-card completed'>
+                        <p class="task-child">👤 <strong>${task.niño}</strong></p>
                         <strong>${task.titulo}</strong>
                         <p>${task.descripcion}</p>
                         <p><small>Completada: ${new Date(task.fecha_completada).toLocaleDateString('es-ES')}</small></p>
@@ -136,45 +134,53 @@
         }
 
         window.markComplete = function (taskId) {
-            fetch(`/api/tareas/${taskId}/completar`, {method: 'PUT'})
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        const childId = document.getElementById('child-select').value;
-                        loadTasksForChild(childId);
-                    }
-                })
-                .catch(err => console.error('Error:', err));
+            const taskIndex = tasks.pending.findIndex(t => t.id === taskId);
+            if (taskIndex !== -1) {
+                const task = tasks.pending[taskIndex];
+                task.completada = 1;
+                task.fecha_completada = new Date().toISOString();
+                tasks.completed.push(task);
+                tasks.pending.splice(taskIndex, 1);
+                renderTasks();
+                saveTasks();
+            }
         };
 
         window.deleteTask = function (taskId) {
             if (confirm('¿Estás seguro de que deseas eliminar esta tarea?')) {
-                fetch(`/api/tareas/${taskId}`, {method: 'DELETE'})
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.success) {
-                            const childId = document.getElementById('child-select').value;
-                            loadTasksForChild(childId);
-                        }
-                    })
-                    .catch(err => console.error('Error:', err));
+                tasks.pending = tasks.pending.filter(t => t.id !== taskId);
+                tasks.completed = tasks.completed.filter(t => t.id !== taskId);
+                renderTasks();
+                saveTasks();
             }
         };
 
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function loadTasks() {
+            const saved = localStorage.getItem('tasks');
+            if (saved) {
+                try {
+                    tasks = JSON.parse(saved);
+                    renderTasks();
+                } catch (e) {
+                    console.error('Error al cargar tareas:', e);
+                }
+            }
+        }
+
         function logout() {
             if (confirm('¿Deseas cerrar sesión?')) {
+                localStorage.removeItem('currentChild');
+                localStorage.removeItem('tasks');
                 window.location.href = '/index.html';
             }
         }
 
-        // Load tasks for first child on page load
-        window.addEventListener('load', () => {
-            if (children.length > 0) {
-                currentChildId = children[0].id;
-                document.getElementById('child-select').value = children[0].id;
-                loadTasksForChild(children[0].id);
-            }
-        });
+        // Cargar tareas al iniciar
+        loadTasks();
     </script>
 </body>
 </html>
