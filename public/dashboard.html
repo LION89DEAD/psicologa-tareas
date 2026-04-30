@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="sidebar">
+            <h2>Children List</h2>
+            <ul id="children-list"></ul>
+        </div>
+        <div class="main-content">
+            <h1>Task Dashboard</h1>
+            <h2>Create Task</h2>
+            <form id="task-form">
+                <input type="text" id="task-input" placeholder="Enter task title" required>
+                <textarea id="task-desc" placeholder="Enter task description"></textarea>
+                <select id="child-select" required>
+                    <option value="">Select a child</option>
+                </select>
+                <button type="submit" class="button">Add Task</button>
+            </form>
+            <h2>Pending Tasks</h2>
+            <div id="pending-tasks"></div>
+            <h2>Completed Tasks</h2>
+            <div id="completed-tasks"></div>
+        </div>
+    </div>
+    <script>
+        let children = [];
+        let tasks = { pending: [], completed: [] };
+
+        // Load children on page load
+        fetch('/api/niños')
+            .then(res => res.json())
+            .then(data => {
+                children = data.data;
+                const childSelect = document.getElementById('child-select');
+                const childrenList = document.getElementById('children-list');
+                children.forEach(child => {
+                    const option = document.createElement('option');
+                    option.value = child.id;
+                    option.textContent = child.nombre;
+                    childSelect.appendChild(option);
+                    
+                    const li = document.createElement('li');
+                    li.textContent = child.nombre;
+                    li.style.cursor = 'pointer';
+                    li.onclick = () => loadTasksForChild(child.id);
+                    childrenList.appendChild(li);
+                });
+            });
+
+        function loadTasksForChild(childId) {
+            fetch(`/api/tareas/${childId}`)
+                .then(res => res.json())
+                .then(data => {
+                    tasks.pending = data.data.filter(t => !t.completada);
+                    tasks.completed = data.data.filter(t => t.completada);
+                    renderTasks();
+                });
+        }
+
+        document.getElementById('task-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const childId = document.getElementById('child-select').value;
+            const title = document.getElementById('task-input').value;
+            const description = document.getElementById('task-desc').value;
+            
+            fetch('/api/tareas', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({niño_id: childId, titulo: title, descripcion: description})
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('task-input').value = '';
+                    document.getElementById('task-desc').value = '';
+                    loadTasksForChild(childId);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        });
+
+        function renderTasks() {
+            const pendingTasksElement = document.getElementById('pending-tasks');
+            const completedTasksElement = document.getElementById('completed-tasks');
+            
+            pendingTasksElement.innerHTML = tasks.pending.map(task => `
+                <div class='task-card'>
+                    <strong>${task.titulo}</strong>
+                    <p>${task.descripcion}</p>
+                    <button class="button" onclick="markComplete(${task.id})">Complete</button>
+                    <button class="button" onclick="deleteTask(${task.id})">Delete</button>
+                </div>
+            `).join('');
+            
+            completedTasksElement.innerHTML = tasks.completed.map(task => `
+                <div class='task-card'>
+                    <strong>${task.titulo}</strong>
+                    <p>${task.descripcion}</p>
+                    <p><small>Completed: ${new Date(task.fecha_completada).toLocaleDateString()}</small></p>
+                </div>
+            `).join('');
+        }
+
+        window.markComplete = function (taskId) {
+            fetch(`/api/tareas/${taskId}/completar`, {method: 'PUT'})
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const childId = document.getElementById('child-select').value;
+                        loadTasksForChild(childId);
+                    }
+                });
+        };
+
+        window.deleteTask = function (taskId) {
+            fetch(`/api/tareas/${taskId}`, {method: 'DELETE'})
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const childId = document.getElementById('child-select').value;
+                        loadTasksForChild(childId);
+                    }
+                });
+        };
+    </script>
+</body>
+</html>
