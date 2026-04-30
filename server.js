@@ -59,9 +59,23 @@ db.serialize(() => {
 
   db.run(`INSERT OR IGNORE INTO psicologa (id, usuario, contraseña) VALUES (1, 'psicologa', 'psicologa123')`);
 
-  for (let i = 1; i <= 10; i++) {
-    db.run(`INSERT OR IGNORE INTO niños (id, nombre) VALUES (${i}, 'Niño ${i}')`);
-  }
+  // Lista de niños con nombres reales
+  const niños = [
+    'Luis',
+    'María',
+    'Niño 3',
+    'Niño 4',
+    'Niño 5',
+    'Niño 6',
+    'Niño 7',
+    'Niño 8',
+    'Niño 9',
+    'Niño 10'
+  ];
+
+  niños.forEach((nombre, index) => {
+    db.run(`INSERT OR IGNORE INTO niños (id, nombre) VALUES (${index + 1}, '${nombre}')`);
+  });
 
   console.log('✓ Tablas creadas correctamente');
 });
